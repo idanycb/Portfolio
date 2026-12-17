@@ -1,25 +1,32 @@
 import { spawn } from "node:child_process";
-import { cpSync, existsSync } from "node:fs";
+import { existsSync } from "node:fs";
 
-if (!existsSync(".next/standalone/server.js")) {
+if (!existsSync("out/index.html")) {
   console.error("Production build missing. Run pnpm build before browser or Lighthouse checks.");
   process.exit(1);
 }
-// Next.js standalone output requires these static assets alongside its server.
-cpSync("public", ".next/standalone/public", { recursive: true });
-cpSync(".next/static", ".next/standalone/.next/static", { recursive: true });
-const server = spawn(process.execPath, [".next/standalone/server.js"], {
-  stdio: "inherit",
-  env: {
-    ...process.env,
-    HOSTNAME: "127.0.0.1",
-    PORT: process.argv[2] ?? "3100",
-    RESEND_API_KEY: "",
-    TURNSTILE_SECRET_KEY: "",
-    CONTACT_TO_EMAIL: "",
-    CONTACT_FROM_EMAIL: "",
-  },
-});
+// Serve the real export and Worker. Empty contact secrets keep a local `.dev.vars`
+// from letting a test send mail: the Worker answers with its generic error.
+const server = spawn(
+  process.execPath,
+  [
+    "node_modules/wrangler/bin/wrangler.js",
+    "dev",
+    "--ip",
+    "127.0.0.1",
+    "--port",
+    process.argv[2] ?? "3100",
+    "--var",
+    "RESEND_API_KEY:",
+    "--var",
+    "TURNSTILE_SECRET_KEY:",
+    "--var",
+    "CONTACT_TO_EMAIL:",
+    "--var",
+    "CONTACT_FROM_EMAIL:",
+  ],
+  { stdio: "inherit", env: { ...process.env, WRANGLER_SEND_METRICS: "false" } },
+);
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => server.kill(signal));
 server.on("error", (error) => {
   console.error(error.message);

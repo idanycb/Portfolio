@@ -11,11 +11,5 @@ export default defineConfig({
     command: "node scripts/serve-check.mjs 3100",
     url: "http://127.0.0.1:3100",
     reuseExistingServer: false,
-    env: {
-      RESEND_API_KEY: "",
-      TURNSTILE_SECRET_KEY: "",
-      CONTACT_TO_EMAIL: "",
-      CONTACT_FROM_EMAIL: "",
-    },
   },
 });

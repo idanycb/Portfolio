@@ -109,6 +109,9 @@ test("contact rejects empty and invalid fields without delivery", async ({ page 
 
 test("server contact validation focuses errors without external delivery", async ({ page }) => {
   await page.goto("/");
+  // The form stamps `startedAt` once React has hydrated it; wait, or it would
+  // overwrite the backdated value below.
+  await expect(page.locator('input[name="startedAt"]')).not.toHaveValue("");
   await page.locator("#contact form").evaluate((element: HTMLFormElement) => {
     element.noValidate = true;
     element.querySelector<HTMLInputElement>('input[name="startedAt"]')!.value = String(
@@ -148,37 +151,107 @@ async function settlePage(page: import("@playwright/test").Page) {
   await settleAnimations(page);
 }
 
-test("Next.js portrait endpoint resizes, negotiates formats, and caches variants", async ({
+test("portrait is served pre-sized, and the Worker adds security headers", async ({ page }) => {
+  const response = await page.goto("/", { waitUntil: "domcontentloaded" });
+  const headers = response?.headers() ?? {};
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+  expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+  expect(headers["content-security-policy"]).toContain("https://challenges.cloudflare.com");
+
+  const portrait = page.locator(`img[src^="${homeContent.hero.image.src}-"]`);
+  const srcset = (await portrait.getAttribute("srcset")) ?? "";
+  const candidates = [...srcset.matchAll(/(\S+) (\d+)w/g)].map(([, url, width]) => ({
+    url: url!,
+    width: Number(width),
+  }));
+  expect(candidates.length).toBeGreaterThan(1);
+  for (const { url, width } of candidates) {
+    const image = await page.request.get(url);
+    expect(image.status()).toBe(200);
+    expect(image.headers()["content-type"]).toBe("image/webp");
+    const bytes = await image.body();
+    // The width a candidate claims must be the width of its file, and the file
+    // must be far smaller than the original 2048px PNG.
+    expect(bytes.readUInt32LE(24) & 0x3fff).toBe(width - 1);
+    expect(bytes.length).toBeLessThan(120_000);
+  }
+});
+
+test("only POST is allowed on /api/contact", async ({ request }) => {
+  const response = await request.get("/api/contact");
+  expect(response.status()).toBe(405);
+  expect(response.headers().allow).toBe("POST");
+});
+
+async function fillContactForm(page: import("@playwright/test").Page) {
+  await page.goto("/");
+  await expect(page.locator('input[name="startedAt"]')).not.toHaveValue("");
+  await page.locator("#contact-name").fill("Test Visitor");
+  await page.locator("#contact-email").fill("visitor@example.com");
+  await page.locator("#contact-topic").click();
+  await page.getByRole("option", { name: "COLLABORATION" }).click();
+  await page.locator("#contact-message").fill("This message is long enough to pass validation.");
+  // Pretend the form has been open longer than the Worker's minimum.
+  await page
+    .locator('input[name="startedAt"]')
+    .evaluate((input: HTMLInputElement) => (input.value = String(Date.now() - 5000)));
+}
+
+test("contact form posts form data to /api/contact and shows the reply", async ({ page }) => {
+  const copy = homeContent.contact.form;
+  let fields: Record<string, string> = {};
+  await page.route("**/api/contact", async (route) => {
+    const body = route.request().postData() ?? "";
+    fields = Object.fromEntries(
+      [...body.matchAll(/name="([^"]+)"\r\n\r\n([^\r]*)/g)].map(([, name, value]) => [
+        name!,
+        value!,
+      ]),
+    );
+    await route.fulfill({ json: { status: "success", message: copy.successMessage } });
+  });
+  await fillContactForm(page);
+  await page.locator('#contact button[type="submit"]').click();
+  await expect(page.locator("#contact [aria-live]")).toHaveText(copy.successMessage);
+  expect(fields).toMatchObject({
+    name: "Test Visitor",
+    email: "visitor@example.com",
+    topic: "collaboration",
+    message: "This message is long enough to pass validation.",
+    website: "",
+  });
+  expect(Number(fields.startedAt)).toBeGreaterThan(0);
+  await expect(page.locator("#contact-name")).toHaveValue("");
+});
+
+test("contact form shows field errors and focuses the first one", async ({ page }) => {
+  const copy = homeContent.contact.form;
+  await page.route("**/api/contact", (route) =>
+    route.fulfill({
+      status: 422,
+      json: {
+        status: "error",
+        message: copy.validationErrorMessage,
+        fieldErrors: { email: copy.fieldErrors.disposableEmail },
+      },
+    }),
+  );
+  await fillContactForm(page);
+  await page.locator('#contact button[type="submit"]').click();
+  await expect(page.locator("#contact [aria-live]")).toHaveText(copy.validationErrorMessage);
+  await expect(page.locator("#contact-email")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#contact-email")).toBeFocused();
+  await expect(page.locator("#contact-email-error")).toHaveText(copy.fieldErrors.disposableEmail);
+});
+
+test("contact form shows the generic error when the reply is not the Worker's JSON", async ({
   page,
 }) => {
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-  for (const width of [384, 640, 750]) {
-    for (const format of ["webp", "png"]) {
-      const url = `/_next/image?url=${encodeURIComponent(homeContent.hero.image.src)}&w=${width}&q=75`;
-      const headers = { Accept: `image/${format}` };
-      const response = await page.request.get(url, { headers });
-      expect(response.status()).toBe(200);
-      expect(response.headers()["content-type"]).toBe(`image/${format}`);
-      const body = await response.body();
-      const dimensions = await page.evaluate(
-        async ({ bytes, type }) => {
-          const image = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type }));
-          const result = { width: image.width, height: image.height };
-          image.close();
-          return result;
-        },
-        { bytes: Array.from(body), type: `image/${format}` },
-      );
-      expect(dimensions.width).toBe(width);
-      expect(dimensions.height).toBeGreaterThan(0);
-      // Original-image fallback can return HTTP 200; dimensions and type must also match.
-      await expect
-        .poll(async () => {
-          const cached = await page.request.get(url, { headers });
-          expect((await cached.body()).equals(body)).toBe(true);
-          return cached.headers()["x-nextjs-cache"];
-        })
-        .toBe("HIT");
-    }
-  }
+  const copy = homeContent.contact.form;
+  await page.route("**/api/contact", (route) =>
+    route.fulfill({ status: 502, contentType: "text/html", body: "<h1>Bad gateway</h1>" }),
+  );
+  await fillContactForm(page);
+  await page.locator('#contact button[type="submit"]').click();
+  await expect(page.locator("#contact [aria-live]")).toHaveText(copy.genericErrorMessage);
 });

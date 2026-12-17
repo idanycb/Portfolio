@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const commands = ["format:check", "lint", "typecheck", "knip", "build", "test:browser"];
+const commands = ["format:check", "lint", "typecheck", "test", "knip", "build", "test:browser"];
 const directory = resolve(".check-reports");
 mkdirSync(directory, { recursive: true });
 for (const command of commands) {
