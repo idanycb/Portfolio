@@ -9,13 +9,15 @@ which. Read it before adding a file or moving code around.
 - **TypeScript** in strict mode
 - **Tailwind CSS v4**
 
-Pages are rendered to HTML at build time. In production, a standalone Next.js
-Node server serves them. The server also does two things on each request:
-resizing images and handling contact form submissions.
+Pages are rendered to static HTML at build time (`output: "export"`, written
+to `out/`). In production, Cloudflare Workers static assets serve that folder.
+A small Worker in `worker/` handles one route, `POST /api/contact`, and passes
+every other request to the assets. There is no Node server and no backend
+anywhere else.
 
 ## Folders
 
-Everything lives in `src/`, except static files in `public/`.
+Almost everything lives in `src/`. The contact Worker lives in `worker/`, and static files live in `public/`.
 
 ### `src/app/` — routes
 
@@ -30,8 +32,10 @@ the right content and pass it to a feature.
 | `projects/…`              | Redirects from old URLs to their `/work/` pages |
 | `robots.ts`, `sitemap.ts` | Generated `robots.txt` and `sitemap.xml`        |
 
+Old `/projects/…` URLs are redirected by `public/_redirects`, not by a route.
+
 Case study pages are built ahead of time, one for each entry in
-`caseStudies`. Any other slug shows the 404 page.
+`caseStudies` (`dynamicParams = false`). Any other slug shows the 404 page.
 
 ### `src/features/` — page sections
 
@@ -61,11 +65,26 @@ drawings only, with no copy and no state.
 All page text, stored as typed data: `home.ts`, `case-studies.ts`, and
 `not-found.ts`.
 
-### `public/`
+### `worker/` — the contact Worker
 
-The portrait source image and the résumé PDF. Files here are served exactly as
-they are. The hero portrait is the exception: it goes through `next/image`, so
-the server sends a resized version.
+`worker/index.ts` answers `POST /api/contact` and hands everything else to the
+static assets. The contact logic is in `worker/contact/`: `handler.ts` (the
+request flow), `checks.ts` (validation, Turnstile, DNS-over-HTTPS mail check),
+`disposable-domains.ts`, and `content.ts` (the form copy and the JSON shape
+the form reads back). Unit tests sit next to the code.
+
+The deploy bundles only `worker/`, so it is self-contained. It imports nothing
+from `src/` and no runtime packages. When the page and the Worker share code,
+the shared module lives in `worker/` and `src/` imports it through the
+`@worker/` alias. `src/content/home.ts` does this for the form copy.
+
+### `public/` and `source/`
+
+`public/` holds the résumé PDF, `_headers`, `_redirects`, and the hero portrait
+in five WebP sizes. Next copies it to `out/` as is. The 2048px original lives in
+`source/` so it is not deployed. `node scripts/generate-portrait.mjs`
+rebuilds the sizes. `src/shared/portrait-loader.ts` tells `next/image` which
+file to use for each width.
 
 ## Import rules
 
@@ -103,9 +122,9 @@ ESLint enforces these rules (see `scripts/import-boundaries.mjs`), so
 
 ## Conventions
 
-### Server first
+### Build time first
 
-Components run on the server unless they need the browser. Only these run in
+Components render at build time unless they need the browser. Only these run in
 the browser:
 
 - the mobile nav and the auto-hiding header
@@ -140,19 +159,26 @@ uses it.
 
 The contact form is the only thing that changes anything. `ContactForm`
 handles the form in the browser, including Turnstile, the Cloudflare spam
-check. Its Server Action then validates the submission on the server. It checks
-the Turnstile token, checks the email domain with a DNS lookup, and sends the
-message through Resend.
+check. It posts the form data to `/api/contact`, and the Worker validates the
+submission. It checks the Turnstile token, checks the email domain with a
+DNS-over-HTTPS lookup, and sends the message through Resend. It answers with
+JSON in the shape of `ContactActionState`:
+`{ status, message?, fieldErrors? }`. A reply that is not that JSON shows the
+generic error message.
+
+The Worker reads its secrets from its environment: `RESEND_API_KEY`,
+`TURNSTILE_SECRET_KEY`, `CONTACT_TO_EMAIL`, and `CONTACT_FROM_EMAIL`. Rate
+limiting uses the `CONTACT_RATE_LIMIT` binding from `wrangler.jsonc`.
 
 ## Checks
 
 Run these before calling a change done:
 
 ```sh
-pnpm lint
-pnpm typecheck
+pnpm verify
 pnpm build
 ```
 
-`pnpm build` is the final check. The deploy workflow runs it too. See
-`QUALITY.md` for the full set of checks.
+`pnpm verify` runs lint, both type checks plus the Worker's, and the unit tests.
+`pnpm build` is the final check. Deploys run both. See `QUALITY.md` for the
+full set of checks.

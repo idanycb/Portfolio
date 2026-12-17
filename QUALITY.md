@@ -1,11 +1,11 @@
-# Quality checks and releases
+# Quality checks and deploys
 
 This file explains how code gets from your machine to production, and what has
 to pass along the way. Read it before your first push.
 
-**In short:** you can't `git push` directly. Run `pnpm release:push` instead. It
-runs every check locally, pushes only if they all pass, and can optionally cut a
-release.
+**In short:** `git push` runs every check locally first (a Husky pre-push
+hook). CI runs them again, and every push to `main` asks the central
+`portfolio-infra` repo to build and deploy that commit.
 
 ## Setup
 
@@ -19,103 +19,39 @@ pnpm exec playwright install chromium
 On Linux, add `--with-deps` to the Playwright command if Chromium complains
 about missing system libraries. `pnpm install` also sets up the Husky git hooks.
 
-To publish a tagged release you also need the GitHub CLI (`gh`), signed in with
-access to this repository. Plain branch pushes don't need it.
-
 ## Everyday commands
 
-| Command             | What it does                                               |
-| ------------------- | ---------------------------------------------------------- |
-| `pnpm check:local`  | Runs all the required checks. Never changes your files.    |
-| `pnpm release:push` | Runs the checks, then pushes the branch (and maybe a tag). |
-| `pnpm lighthouse`   | Runs the Lighthouse performance audits.                    |
-| `pnpm audit`        | Checks dependencies for known vulnerabilities.             |
+| Command            | What it does                                               |
+| ------------------ | ---------------------------------------------------------- |
+| `pnpm verify`      | Lint, type checks, and unit tests. No browser, no secrets. |
+| `pnpm build`       | Exports the site into `out/`.                              |
+| `pnpm preview`     | Serves `out/` and the Worker with `wrangler dev`.          |
+| `pnpm check:local` | Runs all the required checks. Never changes your files.    |
+| `pnpm lighthouse`  | Runs the Lighthouse performance audits.                    |
+| `pnpm audit`       | Checks dependencies for known vulnerabilities.             |
+
+`pnpm verify` and `pnpm build` are what the central deploy runs, so both must
+work on a clean checkout with no secrets.
 
 If `pnpm check:local` fails, look in:
 
 - `.check-reports/` for the failure logs
 - `playwright-report/` and `test-results/` for browser test results
 
-## Pushing code
+## Pushing and deploying
 
-Run:
+The pre-push hook runs `pnpm check:local`. These hooks are a convenience, not a
+security measure. `--no-verify` or `HUSKY=0` skips them. That's fine because CI
+runs the full set of checks again anyway.
 
-```sh
-pnpm release:push
-```
+`.github/workflows/deploy.yml` runs on every push to `main`. It mints a token
+from the infra dispatch GitHub App and runs `gh workflow run
+app-build-deploy.yml` in `idanycb/portfolio-infra` with this commit's SHA. It
+needs the `INFRA_DISPATCH_APP_ID` variable and the `INFRA_DISPATCH_APP_KEY`
+secret. The central repo builds and deploys; nothing is built here.
 
-It shows the latest release tag and asks for a new one.
-
-- **Leave it blank** to just push your branch. The checks still run, but no tag
-  is created and nothing is released. GitHub CLI isn't needed.
-- **Type a tag** such as `v1.2.3` to push the branch and start a release.
-
-You can skip the prompt by passing the tag directly:
-
-```sh
-pnpm release:push v1.2.3
-```
-
-### What has to be true before a push
-
-The push is refused unless:
-
-- Your working tree is clean: tracked files match the latest commit, and there
-  are no untracked files. To keep a file local, list it in `.git/info/exclude`
-  (see [CONTRIBUTING.md](CONTRIBUTING.md#keeping-files-local)).
-- You're pushing the commit you have checked out, to its branch. To push
-  something else, check it out first.
-
-The hook also rejects tag pushes, branch deletions, and any push that didn't
-come through `pnpm release:push`. Creating and fetching tags locally still works.
-
-These hooks are a convenience, not a security measure. `--no-verify` or
-`HUSKY=0` skips them. That's fine because CI runs the full set of checks again
-anyway.
-
-### How it works behind the scenes
-
-When the local checks pass, `release:push` writes a temporary "receipt" tied to
-the current commit, branch, and remote URL. The pre-push hook looks for that
-receipt and lets the push through. This is why the checks don't run twice.
-
-## How releases work
-
-When you give `release:push` a tag, it:
-
-1. Records the current commit.
-2. Confirms GitHub CLI is signed in and the release workflow exists on the
-   default branch.
-3. Runs the local checks.
-4. Pushes the branch.
-5. Asks GitHub Actions to release that exact commit.
-
-CI then:
-
-1. Confirms the commit really is on the branch.
-2. Runs every required check again.
-3. Builds the ARM Docker image without publishing it.
-4. Creates the tag.
-5. Publishes the image, labelled with the commit it was built from.
-
-Some rules worth knowing:
-
-- **Tags never move.** Once a tag points at a commit, it stays there.
-- **Pushing a tag yourself does nothing.** Only the workflow publishes.
-- **The release workflow must already be on the default branch** before it can
-  be triggered.
-- **Pushing again mid-release is safe.** The release still uses the commit
-  recorded at the start.
-- **Two requests for the same tag run one at a time.** A newer request may
-  replace one that's still waiting, but never cancels one that's running.
-
-### When something goes wrong
-
-- **Branch pushed, but no release started:** run the same `release:push`
-  command again. Tags are always read fresh from GitHub, so a failed attempt
-  isn't mistaken for a finished one.
-- **Tag created, but publishing failed:** retry with the same tag. An existing
-  tag is accepted as long as it points at the same commit.
+There are no release tags or version files. The deployed Worker is the commit
+the central repo was last asked to deploy.
 
 ## What the checks cover
 
@@ -126,17 +62,21 @@ Some rules worth knowing:
   `pnpm format` yourself.
 - **Lint** (ESLint), with zero warnings allowed. This also enforces the import
   rules in `ARCHITECTURE.md`.
-- **Types** (both TypeScript configs).
+- **Types** (the app, the browser tests, and the Worker).
+- **Unit tests** (Vitest) for the contact Worker. They stub `fetch`, so no
+  real Resend, Turnstile, or DNS calls happen.
 - **Unused code** (Knip). There are no exceptions for unused files,
   dependencies, or exports. Knip never deletes anything on its own.
-- **Production build.**
+- **Production build** (`out/`).
 - **Browser tests** (Playwright), described below.
 - **Basic SEO.** Each content page must respond successfully and have a title, a
   description, and exactly one `h1`.
 
 ### Browser tests
 
-The tests find every case study from the content files, so new ones are covered
+Playwright starts `wrangler dev` on the built `out/`, so the tests run against
+the real static files, `_headers`, `_redirects`, and Worker. The tests find
+every case study from the content files, so new ones are covered
 automatically. They test:
 
 - all eight layout widths (320, 390, 640, 768, 959, 960, 1024, 1440px)
@@ -144,32 +84,23 @@ automatically. They test:
 - focus after pressing Escape
 - skip links using the keyboard
 - reduced motion
-- redirects and 404 pages
-- contact form validation, in both the browser and the server
+- redirects, 404 pages, and the security headers
+- contact form validation against the real Worker
+- the contact form's success, field error, and generic error states against a
+  mocked `/api/contact`
 - accessibility, with **zero** axe violations allowed
 
-The contact form tests only ever submit invalid data, and Turnstile is blocked.
-The local test server clears the real email and Turnstile credentials, so tests
-can't send real messages.
+No browser test sends mail. Turnstile is blocked, and the local test server
+clears the contact secrets, so the real Worker stops at validation. A full
+submit through Turnstile, DNS, and Resend is only covered by the unit tests.
 
-### Image optimization
+### Hero portrait
 
-Next.js quietly serves the original, unoptimized image if its image optimizer
-breaks. A plain "200 OK" won't catch that. So the browser tests request the hero
-portrait at 384, 640, and 750px wide and check:
+There is no image server, so the browser tests request every size in the hero
+portrait's `srcset` and check each file is WebP, has the width it claims, and is
+small.
 
-- the returned image really is that width
-- PNG and WebP are served correctly
-- repeat requests are cached
-
-The Docker image also checks this when it's built.
-`scripts/check-image-runtime.mjs` fails the build if image resizing or WebP
-encoding doesn't work.
-
-The image runs on Debian, not Alpine. CI builds the app on Ubuntu, and the
-image library it installs (Sharp) doesn't work on Alpine.
-
-## Lighthouse
+## ## Lighthouse
 
 Lighthouse is a required check in CI, but it isn't part of `pnpm check:local`.
 Run it yourself after a build:
@@ -178,6 +109,8 @@ Run it yourself after a build:
 pnpm build
 pnpm lighthouse
 ```
+
+It serves `out/` with `wrangler dev`, so what it measures is the deployed shape.
 
 Don't run other builds or browser tests at the same time, or the scores will be
 off.
@@ -247,7 +180,7 @@ widget, but don't send any email.
 Only **high or critical vulnerabilities in production dependencies** block
 anything. That applies to CI, to the weekly scheduled audit, and to the
 dependency review on pull requests. Problems in dev-only dependencies are
-reported but don't block builds or releases.
+reported but don't block builds or deploys.
 
 Dependabot opens update PRs every week, for both npm packages and GitHub
 Actions.

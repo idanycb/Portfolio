@@ -5,7 +5,7 @@ write commit messages. Read the other docs first:
 
 - [README.md](README.md) — running the site, editing copy, and deployment
 - [ARCHITECTURE.md](ARCHITECTURE.md) — folders and import rules
-- [QUALITY.md](QUALITY.md) — checks, pushing, and releases
+- [QUALITY.md](QUALITY.md) — checks and deploys
 
 ## Making a change
 
@@ -15,17 +15,8 @@ write commit messages. Read the other docs first:
    960, 1024, and 1440px. Don't trust the diff alone.
 4. Run `pnpm check:local`. If formatting fails, run `pnpm format`.
 5. Commit, following the [commit message rules](#commit-messages).
-6. Push with `pnpm release:push`. A plain `git push` is blocked. See
-   [QUALITY.md](QUALITY.md) for why.
-
-### Keeping files local
-
-The push check refuses to push while any untracked file exists. To keep a file
-out of the repo, such as personal notes or your own editor and tool settings,
-list it in `.git/info/exclude`.
-
-That file works like `.gitignore`, but it stays on your machine and is never
-committed. Git, the push check, and `pnpm format` all respect it.
+6. Push. The pre-push hook runs `pnpm check:local` first. A push to `main`
+   deploys; see [QUALITY.md](QUALITY.md).
 
 ## Code rules
 
