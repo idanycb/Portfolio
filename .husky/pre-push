@@ -1,1 +1,1 @@
-node scripts/pre-push.mjs "$@"
+pnpm check:local
