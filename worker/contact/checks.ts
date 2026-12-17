@@ -1,29 +1,12 @@
-import { resolve4, resolve6, resolveMx } from "node:dns/promises";
-import { isIP } from "node:net";
-
-import type { ContactFormContent, ContactTopic } from "@/content/home";
-
+import type { ContactField, ContactFormContent, ContactTopic } from "./content";
 import { disposableDomains } from "./disposable-domains";
 
 const CONTACT_TOPICS: ReadonlySet<string> = new Set(["role", "collaboration", "other"]);
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const IP_WINDOW_MS = 10 * 60 * 1000;
-const GLOBAL_WINDOW_MS = 24 * 60 * 60 * 1000;
-const IP_LIMIT = 3;
-const GLOBAL_LIMIT = 50;
+const IPV4_PATTERN = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$/;
 const DNS_TIMEOUT_MS = 3000;
 const TURNSTILE_TIMEOUT_MS = 8000;
-
-const attemptsByIp = new Map<string, number[]>();
-let globalAttempts: number[] = [];
-
-export type ContactField = "name" | "email" | "topic" | "message";
-
-export type ContactActionState = {
-  status: "idle" | "success" | "error";
-  message?: string;
-  fieldErrors?: Partial<Record<ContactField, string>>;
-};
+const DNS_TYPE = { A: 1, MX: 15, AAAA: 28 } as const;
 
 type ContactSubmission = {
   name: string;
@@ -36,7 +19,13 @@ type ValidationResult =
   | { success: true; data: ContactSubmission }
   | { success: false; fieldErrors: Partial<Record<ContactField, string>> };
 
-type AddressLookupResult = "found" | "missing" | "error";
+// "nodata" is a NOERROR answer with no matching records (Node's ENODATA),
+// "nxdomain" is a missing domain (ENOTFOUND). Anything else is "error".
+type DnsAnswer =
+  | { kind: "records"; data: string[] }
+  | { kind: "nodata" }
+  | { kind: "nxdomain" }
+  | { kind: "error" };
 
 function formString(formData: FormData, key: string) {
   const value = formData.get(key);
@@ -47,9 +36,10 @@ function isContactTopic(value: string): value is ContactTopic {
   return CONTACT_TOPICS.has(value);
 }
 
-function dnsErrorCode(error: unknown) {
-  if (typeof error !== "object" || error === null || !("code" in error)) return undefined;
-  return typeof error.code === "string" ? error.code : undefined;
+function isIp(value: string) {
+  if (IPV4_PATTERN.test(value)) return true;
+  if (!value.includes(":") || !/^[0-9a-f:.]+$/i.test(value)) return false;
+  return URL.canParse(`http://[${value}]/`);
 }
 
 export function validateContactSubmission(
@@ -93,39 +83,17 @@ export function isDisposableEmailDomain(domain: string) {
 
 export function getClientIp(requestHeaders: Headers) {
   const cloudflareIp = requestHeaders.get("cf-connecting-ip")?.trim();
-  if (cloudflareIp && isIP(cloudflareIp)) return cloudflareIp;
+  if (cloudflareIp && isIp(cloudflareIp)) return cloudflareIp;
 
   const forwardedIp = requestHeaders.get("x-forwarded-for")?.split(",", 1)[0]?.trim();
-  return forwardedIp && isIP(forwardedIp) ? forwardedIp : "unknown";
-}
-
-export function consumeContactRateLimit(ip: string, now = Date.now()) {
-  const ipCutoff = now - IP_WINDOW_MS;
-  const globalCutoff = now - GLOBAL_WINDOW_MS;
-
-  for (const [address, timestamps] of attemptsByIp) {
-    const recent = timestamps.filter((timestamp) => timestamp > ipCutoff);
-    if (recent.length > 0) attemptsByIp.set(address, recent);
-    else attemptsByIp.delete(address);
-  }
-
-  globalAttempts = globalAttempts.filter((timestamp) => timestamp > globalCutoff);
-  const ipAttempts = attemptsByIp.get(ip) ?? [];
-
-  if (ipAttempts.length >= IP_LIMIT) return false;
-  if (globalAttempts.length >= GLOBAL_LIMIT) return false;
-
-  ipAttempts.push(now);
-  attemptsByIp.set(ip, ipAttempts);
-  globalAttempts.push(now);
-  return true;
+  return forwardedIp && isIp(forwardedIp) ? forwardedIp : "unknown";
 }
 
 export async function verifyTurnstileToken(token: string, secret: string, remoteIp: string) {
   if (!token || token.length > 2048) return false;
 
   const body = new URLSearchParams({ secret, response: token });
-  if (isIP(remoteIp)) body.set("remoteip", remoteIp);
+  if (isIp(remoteIp)) body.set("remoteip", remoteIp);
 
   try {
     const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
@@ -152,55 +120,65 @@ export async function verifyTurnstileToken(token: string, secret: string, remote
   }
 }
 
-async function lookupAddress(
-  resolver: (hostname: string) => Promise<readonly string[]>,
+async function queryDns(
   domain: string,
-): Promise<AddressLookupResult> {
+  type: keyof typeof DNS_TYPE,
+  signal: AbortSignal,
+): Promise<DnsAnswer> {
   try {
-    const addresses = await resolver(domain);
-    return addresses.length > 0 ? "found" : "missing";
-  } catch (error) {
-    const code = dnsErrorCode(error);
-    return code === "ENODATA" || code === "ENOTFOUND" ? "missing" : "error";
+    const url = new URL("https://cloudflare-dns.com/dns-query");
+    url.search = new URLSearchParams({ name: domain, type }).toString();
+    const response = await fetch(url, { headers: { accept: "application/dns-json" }, signal });
+    if (!response.ok) return { kind: "error" };
+
+    const result: unknown = await response.json();
+    if (typeof result !== "object" || result === null || !("Status" in result)) {
+      return { kind: "error" };
+    }
+    if (result.Status === 3) return { kind: "nxdomain" };
+    if (result.Status !== 0) return { kind: "error" };
+
+    const answers = "Answer" in result && Array.isArray(result.Answer) ? result.Answer : [];
+    const data = answers.flatMap((answer: unknown) =>
+      typeof answer === "object" &&
+      answer !== null &&
+      "type" in answer &&
+      answer.type === DNS_TYPE[type] &&
+      "data" in answer &&
+      typeof answer.data === "string"
+        ? [answer.data]
+        : [],
+    );
+    return data.length > 0 ? { kind: "records", data } : { kind: "nodata" };
+  } catch {
+    return { kind: "error" };
   }
 }
 
-async function checkMailDomain(domain: string) {
-  try {
-    const records = await resolveMx(domain);
+function hasNullMx(records: string[]) {
+  const exchange = records[0]?.trim().split(/\s+/)[1] ?? "";
+  return records.length === 1 && (exchange === "" || exchange === ".");
+}
 
-    if (records.length > 0) {
-      const hasNullMx =
-        records.length === 1 && (records[0]?.exchange === "" || records[0]?.exchange === ".");
-      return !hasNullMx;
-    }
-  } catch (error) {
-    const code = dnsErrorCode(error);
-    if (code === "ENOTFOUND") return false;
-    if (code !== "ENODATA") return true;
-  }
+// Unknown outcomes (timeouts, SERVFAIL, bad responses) count as deliverable, so a
+// DNS hiccup never blocks a real visitor. Only a missing domain or a domain with
+// no MX and no address records is rejected.
+export async function hasDeliverableMailDomain(domain: string) {
+  const signal = AbortSignal.timeout(DNS_TIMEOUT_MS);
+  const mx = await queryDns(domain, "MX", signal);
+
+  if (mx.kind === "records") return !hasNullMx(mx.data);
+  if (mx.kind === "nxdomain") return false;
+  if (mx.kind === "error") return true;
 
   const [ipv4, ipv6] = await Promise.all([
-    lookupAddress(resolve4, domain),
-    lookupAddress(resolve6, domain),
+    queryDns(domain, "A", signal),
+    queryDns(domain, "AAAA", signal),
   ]);
+  const found = [ipv4, ipv6].some((answer) => answer.kind === "records");
+  const missing = [ipv4, ipv6].every(
+    (answer) => answer.kind === "nodata" || answer.kind === "nxdomain",
+  );
 
-  if (ipv4 === "found" || ipv6 === "found") return true;
-  if (ipv4 === "missing" && ipv6 === "missing") return false;
-  return true;
-}
-
-export async function hasDeliverableMailDomain(domain: string) {
-  let timeout: ReturnType<typeof setTimeout> | undefined;
-
-  const result = await Promise.race([
-    checkMailDomain(domain).finally(() => {
-      if (timeout) clearTimeout(timeout);
-    }),
-    new Promise<true>((resolve) => {
-      timeout = setTimeout(() => resolve(true), DNS_TIMEOUT_MS);
-    }),
-  ]);
-
-  return result;
+  return found || !missing;
 }

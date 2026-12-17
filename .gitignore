@@ -46,3 +46,7 @@ playwright-report/
 test-results/
 .lighthouseci/
 .husky/_/
+
+# wrangler
+.wrangler/
+.dev.vars*

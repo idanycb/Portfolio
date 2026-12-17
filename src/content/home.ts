@@ -1,3 +1,9 @@
+import {
+  contactFormContent,
+  type ContactFormContent,
+  type ContactTopic,
+} from "@worker/contact/content";
+
 type LinkTarget = {
   label: string;
   labelShort?: string;
@@ -7,32 +13,7 @@ type LinkTarget = {
   download?: boolean;
 };
 
-export type ContactTopic = "role" | "collaboration" | "other";
-
-export type ContactFormContent = {
-  heading: string;
-  fields: {
-    name: { label: string };
-    email: { label: string };
-    topic: { label: string };
-    message: { label: string };
-  };
-  topics: readonly { value: ContactTopic; label: string }[];
-  submitLabel: string;
-  pendingLabel: string;
-  successMessage: string;
-  validationErrorMessage: string;
-  genericErrorMessage: string;
-  rateLimitMessage: string;
-  fieldErrors: {
-    name: string;
-    email: string;
-    disposableEmail: string;
-    unreachableEmail: string;
-    topic: string;
-    message: string;
-  };
-};
+export type { ContactFormContent, ContactTopic };
 
 export type WorkProject = {
   slug: string;
@@ -193,7 +174,7 @@ export const homeContent = {
       { label: "CONTACT ME", href: "#contact", hrefMobile: "#contact" },
     ],
     image: {
-      src: "/images/dany-portrait.png",
+      src: "/images/dany-portrait",
       alt: "Grayscale portrait of Daniel Thomas Jesudoss wearing glasses, with headphones around his neck",
       sizes:
         "(min-width: 960px) min(34vw, 28rem), (min-width: 640px) 44vw, min(calc(100vw - 40px), 24rem)",
@@ -383,34 +364,7 @@ export const homeContent = {
     label: "§5 — CONTACT",
     heading: "LET'S\nBUILD\nSOMETHING.",
     body: "New grad looking for backend, AI-platform or full-stack roles. Dallas–Fort Worth or remote.",
-    form: {
-      heading: "GET IN TOUCH",
-      fields: {
-        name: { label: "NAME" },
-        email: { label: "EMAIL" },
-        topic: { label: "WHAT'S THIS ABOUT?" },
-        message: { label: "MESSAGE" },
-      },
-      topics: [
-        { value: "role", label: "ROLE" },
-        { value: "collaboration", label: "COLLABORATION" },
-        { value: "other", label: "OTHER" },
-      ],
-      submitLabel: "SEND MESSAGE ↗",
-      pendingLabel: "SENDING…",
-      successMessage: "GOT IT. I'LL GET BACK TO YOU SOON.",
-      validationErrorMessage: "CHECK THE MARKED FIELDS AND TRY AGAIN.",
-      genericErrorMessage: "SOMETHING WENT WRONG. TRY AGAIN OR EMAIL IDANYCB@GMAIL.COM DIRECTLY.",
-      rateLimitMessage: "TOO MANY MESSAGES. TRY AGAIN IN 10 MINUTES OR EMAIL ME DIRECTLY.",
-      fieldErrors: {
-        name: "ENTER YOUR NAME.",
-        email: "ENTER A VALID EMAIL ADDRESS.",
-        disposableEmail: "USE A PERMANENT EMAIL ADDRESS.",
-        unreachableEmail: "THIS EMAIL DOMAIN CANNOT RECEIVE MAIL.",
-        topic: "CHOOSE ROLE, COLLABORATION, OR OTHER.",
-        message: "MESSAGE MUST BE BETWEEN 10 AND 5000 CHARACTERS.",
-      },
-    },
+    form: contactFormContent,
     actions: [
       { label: "DOWNLOAD RÉSUMÉ ↓", href: "/daniel-thomas-jesudoss-resume.pdf", download: true },
       {
