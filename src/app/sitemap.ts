@@ -3,6 +3,8 @@ import type { MetadataRoute } from "next";
 import { caseStudies } from "@/content/case-studies";
 import { homeContent } from "@/content/home";
 
+export const dynamic = "force-static";
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = homeContent.profile.website;
 

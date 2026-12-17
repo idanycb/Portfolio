@@ -4,8 +4,9 @@ import type { ContactFormContent } from "@/content/home";
 import Script from "next/script";
 import { useActionState, useCallback, useEffect, useRef, useState } from "react";
 
-import { sendContact } from "./actions";
-import type { ContactActionState, ContactField } from "./contact-checks";
+import type { ContactActionState, ContactField } from "@worker/contact/content";
+
+import { submitContact } from "./submit-contact";
 import { TopicSelect } from "./TopicSelect";
 
 const TURNSTILE_SITE_KEY = "0x4AAAAAAFImjValRPi0xGwS";
@@ -49,7 +50,11 @@ function FieldError({ field, state }: { field: ContactField; state: ContactActio
 }
 
 export function ContactForm({ content }: { content: ContactFormContent }) {
-  const [state, formAction, pending] = useActionState(sendContact, initialState);
+  const [state, formAction, pending] = useActionState(
+    (_previousState: ContactActionState, formData: FormData) =>
+      submitContact(formData, content.genericErrorMessage),
+    initialState,
+  );
   const formRef = useRef<HTMLFormElement>(null);
   const startedAtRef = useRef<HTMLInputElement>(null);
   const turnstileContainerRef = useRef<HTMLDivElement>(null);
@@ -65,8 +70,8 @@ export function ContactForm({ content }: { content: ContactFormContent }) {
     const size = turnstileContainerRef.current.clientWidth >= 300 ? "flexible" : "compact";
 
     turnstileWidgetIdRef.current = window.turnstile.render(turnstileContainerRef.current, {
-      // Standalone production builds are also audited on loopback hosts.
-      // Dummy tokens remain invalid with the production server secret.
+      // The built site is also tested and audited on loopback hosts. The test
+      // key's dummy tokens stay invalid against the production secret.
       sitekey: ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname)
         ? TURNSTILE_TEST_SITE_KEY
         : TURNSTILE_SITE_KEY,

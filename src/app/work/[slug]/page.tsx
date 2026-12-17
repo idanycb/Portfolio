@@ -5,6 +5,8 @@ import { caseStudies, type CaseStudySlug } from "@/content/case-studies";
 import { homeContent } from "@/content/home";
 import { CaseStudyPage } from "@/features/case-study/design/CaseStudyPage";
 
+export const dynamicParams = false;
+
 type Props = { params: Promise<{ slug: string }> };
 
 function getCaseStudy(slug: string) {
