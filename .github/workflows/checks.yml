@@ -20,7 +20,7 @@ jobs:
         run: test "$(git rev-parse HEAD)" = "$CHECKED_SHA"
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          version: 11.1.2
+          version: 12.30.1
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -58,7 +58,7 @@ jobs:
         run: test "$(git rev-parse HEAD)" = "$CHECKED_SHA"
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          version: 11.1.2
+          version: 12.30.1
       - uses: actions/setup-node@v7
         with:
           node-version: 24
