@@ -120,10 +120,11 @@ IP address, set in `wrangler.jsonc`.
 
 ## Deployment
 
-Every push to `main` runs `.github/workflows/deploy.yml`. It does nothing but
+Pushing a `v*` tag runs `.github/workflows/deploy.yml`. A push to `main` alone
+doesn't deploy. The workflow does nothing but
 ask the central
 [portfolio-infra](https://github.com/idanycb/portfolio-infra) repo to build and
-deploy that commit. That repo checks out this repo and runs `pnpm install`,
+deploy the tagged commit. That repo checks out this repo and runs `pnpm install`,
 `pnpm verify`, and `pnpm build`. Then it runs `wrangler deploy` with
 `wrangler.jsonc`, and it owns the domains and secrets.
 

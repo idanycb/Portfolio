@@ -4,8 +4,8 @@ This file explains how code gets from your machine to production, and what has
 to pass along the way. Read it before your first push.
 
 **In short:** `git push` runs every check locally first (a Husky pre-push
-hook). CI runs them again, and every push to `main` asks the central
-`portfolio-infra` repo to build and deploy that commit.
+hook). CI runs them again on `main`. Pushing a `v*` tag asks the central
+`portfolio-infra` repo to build and deploy the tagged commit.
 
 ## Setup
 
@@ -44,14 +44,22 @@ The pre-push hook runs `pnpm check:local`. These hooks are a convenience, not a
 security measure. `--no-verify` or `HUSKY=0` skips them. That's fine because CI
 runs the full set of checks again anyway.
 
-`.github/workflows/deploy.yml` runs on every push to `main`. It mints a token
+A push to `main` doesn't deploy. To deploy, tag a commit on `main` and push the
+tag:
+
+```sh
+git tag v1.2.3
+git push origin v1.2.3
+```
+
+`.github/workflows/deploy.yml` runs on every pushed `v*` tag. It mints a token
 from the infra dispatch GitHub App and runs `gh workflow run
-app-build-deploy.yml` in `idanycb/portfolio-infra` with this commit's SHA. It
+app-build-deploy.yml` in `idanycb/portfolio-infra` with the tagged commit's SHA. It
 needs the `INFRA_DISPATCH_APP_ID` variable and the `INFRA_DISPATCH_APP_KEY`
 secret. The central repo builds and deploys; nothing is built here.
 
-There are no release tags or version files. The deployed Worker is the commit
-the central repo was last asked to deploy.
+The central repo refuses a commit that isn't on `main`. The deploy doesn't wait
+for CI, so check that CI passed on the commit before tagging it.
 
 ## What the checks cover
 
@@ -100,7 +108,7 @@ There is no image server, so the browser tests request every size in the hero
 portrait's `srcset` and check each file is WebP, has the width it claims, and is
 small.
 
-## ## Lighthouse
+## Lighthouse
 
 Lighthouse is a required check in CI, but it isn't part of `pnpm check:local`.
 Run it yourself after a build:

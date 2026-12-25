@@ -15,7 +15,7 @@ write commit messages. Read the other docs first:
    960, 1024, and 1440px. Don't trust the diff alone.
 4. Run `pnpm check:local`. If formatting fails, run `pnpm format`.
 5. Commit, following the [commit message rules](#commit-messages).
-6. Push. The pre-push hook runs `pnpm check:local` first. A push to `main`
+6. Push. The pre-push hook runs `pnpm check:local` first. Pushing a `v*` tag
    deploys; see [QUALITY.md](QUALITY.md).
 
 ## Code rules

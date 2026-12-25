@@ -1,7 +1,7 @@
 name: Deploy
 on:
   push:
-    branches: [main]
+    tags: ["v*"]
 permissions: {}
 jobs:
   dispatch:
@@ -11,7 +11,7 @@ jobs:
         id: app-token
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
-          app-id: ${{ vars.INFRA_DISPATCH_APP_ID }}
+          client-id: ${{ vars.INFRA_DISPATCH_APP_ID }}
           private-key: ${{ secrets.INFRA_DISPATCH_APP_KEY }}
           owner: idanycb
           repositories: portfolio-infra
