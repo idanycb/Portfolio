@@ -182,5 +182,5 @@ anything. That applies to CI, to the weekly scheduled audit, and to the
 dependency review on pull requests. Problems in dev-only dependencies are
 reported but don't block builds or deploys.
 
-Dependabot opens update PRs every week, for both npm packages and GitHub
+Dependabot opens one update PR every week, covering both npm packages and GitHub
 Actions.
