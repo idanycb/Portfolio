@@ -9,7 +9,7 @@ hook). CI runs them again, and every push to `main` asks the central
 
 ## Setup
 
-You need **Node 24** and **pnpm 11** (the same versions CI uses).
+You need **Node 24** and **pnpm 12** (the same versions CI uses).
 
 ```sh
 pnpm install

@@ -15,7 +15,7 @@ It has a homepage, two case studies (FinDoc and Portfolio GitOps), and a custom
 
 ## Running it locally
 
-You need **Node 24** and **pnpm 11** (the same versions CI uses).
+You need **Node 24** and **pnpm 12** (the same versions CI uses).
 
 ```sh
 pnpm install
