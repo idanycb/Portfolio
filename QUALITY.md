@@ -71,7 +71,7 @@ for CI, so check that CI passed on the commit before tagging it.
 - **Lint** (ESLint), with zero warnings allowed. This also enforces the import
   rules in `ARCHITECTURE.md`.
 - **Types** (the app, the browser tests, and the Worker).
-- **Unit tests** (Vitest) for the contact Worker. They stub `fetch`, so no
+- **Unit tests** (Vitest) for the Worker. They stub `fetch`, so no
   real Resend, Turnstile, or DNS calls happen.
 - **Unused code** (Knip). There are no exceptions for unused files,
   dependencies, or exports. Knip never deletes anything on its own.
@@ -94,6 +94,7 @@ automatically. They test:
 - reduced motion
 - redirects, 404 pages, and the security headers
 - contact form validation against the real Worker
+- partial downloads of the videos
 - the contact form's success, field error, and generic error states against a
   mocked `/api/contact`
 - accessibility, with **zero** axe violations allowed

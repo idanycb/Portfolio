@@ -1,7 +1,8 @@
-import { FinDocHomeDiagram, GitOpsHomeDiagram, WorkNoteArrow } from "@/components/svg/HomeDrawings";
+import { WorkNoteArrow } from "@/components/svg/HomeDrawings";
 import type { WorkProject } from "@/content/home";
 import { ActionLink } from "@/shared/action-link";
 import { ResponsiveCopy } from "@/shared/responsive-copy";
+import { SiteVideo } from "@/shared/site-video";
 
 type WorkCardProps = {
   project: WorkProject;
@@ -93,9 +94,7 @@ export function WorkCard({ project, index, note }: WorkCardProps) {
         className={`tablet:block tablet:max-w-160 layout:order-0 layout:mt-0 layout:max-w-none order-3 mt-5.5 flex flex-col ${figureCol} layout:row-start-1`}
       >
         <figure>
-          <div className="border-signature border-ink bg-paper-light tablet:p-5.5 px-3.5 py-4">
-            {index === 0 ? <FinDocHomeDiagram /> : <GitOpsHomeDiagram />}
-          </div>
+          <SiteVideo video={project.video} />
           <figcaption className="border-ink text-muted layout:mt-2.25 layout:pt-1.75 layout:text-[0.59375rem] mt-2 flex justify-between gap-4 border-t pt-1.5 font-mono text-[0.5625rem] tracking-[0.14em]">
             <span>{project.figureLabel}</span>
             <ResponsiveCopy

@@ -177,6 +177,45 @@ test("portrait is served pre-sized, and the Worker adds security headers", async
   }
 });
 
+test("videos can be downloaded in parts", async ({ page }) => {
+  for (const route of routes) {
+    await page.goto(route);
+    const videos = page.locator("video");
+    expect(await videos.count()).toBeGreaterThan(0);
+    for (const video of await videos.all()) {
+      const file = await page.request.get((await video.getAttribute("src"))!, {
+        headers: { Range: "bytes=0-1" },
+      });
+      expect(file.status()).toBe(206);
+      expect(file.headers()["content-type"]).toBe("video/mp4");
+      expect(file.headers()["content-range"]).toMatch(/^bytes 0-1\/\d+$/);
+      expect((await page.request.get((await video.getAttribute("poster"))!)).status()).toBe(200);
+    }
+  }
+});
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`videos start in view only when motion is welcome: ${reducedMotion}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.addInitScript(() => {
+      HTMLMediaElement.prototype.play = function () {
+        this.dataset.started = String(this.muted);
+        return Promise.resolve();
+      };
+    });
+    await page.goto("/");
+    const video = page.locator("video").first();
+    await expect(video).not.toHaveAttribute("data-started");
+    await video.scrollIntoViewIfNeeded();
+    if (reducedMotion === "no-preference") {
+      await expect(video).toHaveAttribute("data-started", "true");
+    } else {
+      await page.waitForTimeout(500);
+      await expect(video).not.toHaveAttribute("data-started");
+    }
+  });
+}
+
 test("only POST is allowed on /api/contact", async ({ request }) => {
   const response = await request.get("/api/contact");
   expect(response.status()).toBe(405);

@@ -4,6 +4,8 @@ import {
   type ContactTopic,
 } from "@worker/contact/content";
 
+import { type Video, videos } from "./videos";
+
 type LinkTarget = {
   label: string;
   labelShort?: string;
@@ -27,6 +29,7 @@ export type WorkProject = {
   facts: readonly { label: string; body: string; bodyShort?: string }[];
   stack: string;
   stackShort?: string;
+  video: Video;
   figureLabel: string;
   figureCaption: string;
   figureCaptionShort?: string;
@@ -193,9 +196,10 @@ export const homeContent = {
       {
         slug: "findoc",
         number: "01",
-        figureLabel: "FIG. 1",
-        figureCaption: "INGESTION → RETRIEVAL → CITED ANSWER",
-        figureCaptionShort: "INGESTION → CITED ANSWER",
+        video: videos.findocTour,
+        figureLabel: "VIDEO",
+        figureCaption: "FINDOC IN 60 SECONDS · NO SOUND",
+        figureCaptionShort: "60 SECONDS, NO SOUND",
         category: "AI / BACKEND · RETRIEVAL",
         title: ["FINDOC"],
         body: "A friend majoring in finance told me how painful SEC filings are to dig through, so I built FinDoc. You pick a company, import its filings and just ask. It answers with links back to the part of the filing it used, because an answer you can't check isn't worth much.",
@@ -234,8 +238,10 @@ export const homeContent = {
       {
         slug: "portfolio-gitops",
         number: "02",
-        figureLabel: "FIG. 2",
-        figureCaption: "THE RECONCILIATION LOOP",
+        video: videos.findocDeployment,
+        figureLabel: "VIDEO",
+        figureCaption: "HOW IT DEPLOYS FINDOC · 24 SECONDS, NO SOUND",
+        figureCaptionShort: "24 SECONDS, NO SOUND",
         category: "DEVOPS · PLATFORM",
         title: ["PORTFOLIO", "GITOPS"],
         body: "My site outgrew a public S3 bucket, so I set up my own K3s server on Oracle Cloud. Then I went one step further and rebuilt it as a managed Kubernetes cluster. Everything on it is defined in Git: Argo CD applies whatever I push, so I don't SSH in for every change. I also picked a tunnel over an open port, so nobody on the internet can connect to it directly.",

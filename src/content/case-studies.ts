@@ -1,3 +1,5 @@
+import { type Video, videos } from "./videos";
+
 /** `box` by default; `store` draws a cylinder, `process` a rounded box. */
 export type PipelineStep = { title: string; detail: string; shape?: "store" | "process" };
 
@@ -35,6 +37,7 @@ export type CaseStudySectionData = {
       PipelineStep,
     ];
   };
+  video?: Video & { caption: string; captionShort?: string };
   amendmentDiagram?: {
     label: string;
     caption: string;
@@ -113,6 +116,11 @@ export const caseStudies = {
         heading: "THE SHORT VERSION",
         body: "I got into RAG out of curiosity, and a friend studying finance handed me the problem. SEC filings are long and get amended after the fact, so a plain search happily mixes old and new text. FinDoc pulls filings from EDGAR, splits them into sections and keeps everything in one Oracle database. You ask a question, it finds the parts that matter, and the answer links back to them so you can check it yourself. The product and design calls are mine, and I review, test and run it. AI tools helped a lot with the code.",
         variant: "prose",
+        video: {
+          ...videos.findocTour,
+          caption: "FINDOC IN 60 SECONDS · NO SOUND",
+          captionShort: "60 SECONDS, NO SOUND",
+        },
       },
       {
         id: "s2",
@@ -140,6 +148,11 @@ export const caseStudies = {
         heading: "SYSTEM",
         body: "The Java backend finds the filing on EDGAR and a small Python service splits it into sections. Files you upload yourself go through Docling instead. Then the text gets cut into chunks, embedded and stored. Every question runs a vector search and a keyword search together, because one catches the meaning and the other catches the exact words. If the model says it doesn't have enough, FinDoc rewrites the question and tries again. The model only ever sees text it can cite.",
         variant: "prose",
+        video: {
+          ...videos.findocAnswers,
+          caption: "FROM FILING TO ANSWER · 24 SECONDS, NO SOUND",
+          captionShort: "FILING TO ANSWER · 24 SECONDS",
+        },
         pipeline: {
           figureNumber: "2",
           caption: "INGESTION → RETRIEVAL → CITED ANSWER",
@@ -295,6 +308,11 @@ export const caseStudies = {
         heading: "THE SHORT VERSION",
         body: "My portfolio used to sit in a public S3 bucket, which got limiting fast. So I set up one server on Oracle Cloud with K3s and let FluxCD keep it matching Git. It worked, but it was one machine, and its API was open to the internet. So I went one step further and rebuilt it on Oracle's managed Kubernetes, with two nodes, a private API and no way in except a tunnel. The design is mine, and I review, test and run all of it. [1]",
         variant: "prose",
+        video: {
+          ...videos.findocDeployment,
+          caption: "HOW FINDOC GETS DEPLOYED · 24 SECONDS, NO SOUND",
+          captionShort: "DEPLOYMENT · 24 SECONDS",
+        },
       },
       {
         id: "s2",

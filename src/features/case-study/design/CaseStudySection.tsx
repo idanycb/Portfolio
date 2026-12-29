@@ -7,6 +7,7 @@ import type { CaseStudy, CaseStudySectionData } from "@/content/case-studies";
 import { ResponsiveCopy } from "@/shared/responsive-copy";
 
 import { AmendmentDiagram, PipelineDiagram } from "./CaseStudyDiagrams";
+import { CaseStudyVideo } from "./CaseStudyVideo";
 
 function keepLastWordsTogether(value: string | undefined) {
   if (!value || value.trim().split(/\s+/).length < 3) return value;
@@ -144,6 +145,7 @@ export function CaseStudySection({
           {section.note}
         </p>
       ) : null}
+      {section.video ? <CaseStudyVideo video={section.video} /> : null}
       {section.decisions ? <Decisions decisions={section.decisions} /> : null}
       {section.metrics ? (
         <Evaluation metrics={section.metrics} headers={evaluationHeaders} />
