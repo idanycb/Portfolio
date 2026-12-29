@@ -11,13 +11,13 @@ which. Read it before adding a file or moving code around.
 
 Pages are rendered to static HTML at build time (`output: "export"`, written
 to `out/`). In production, Cloudflare Workers static assets serve that folder.
-A small Worker in `worker/` handles one route, `POST /api/contact`, and passes
-every other request to the assets. There is no Node server and no backend
+A small Worker in `worker/` handles `POST /api/contact`, serves the videos in
+`/media/`, and passes every other request to the assets. There is no Node server and no backend
 anywhere else.
 
 ## Folders
 
-Almost everything lives in `src/`. The contact Worker lives in `worker/`, and static files live in `public/`.
+Almost everything lives in `src/`. The Worker lives in `worker/`, and static files live in `public/`.
 
 ### `src/app/` — routes
 
@@ -65,10 +65,11 @@ drawings only, with no copy and no state.
 All page text, stored as typed data: `home.ts`, `case-studies.ts`, and
 `not-found.ts`.
 
-### `worker/` — the contact Worker
+### `worker/` — the Worker
 
 `worker/index.ts` answers `POST /api/contact` and hands everything else to the
-static assets. The contact logic is in `worker/contact/`: `handler.ts` (the
+static assets. `media.ts` adds byte ranges to `/media/`, because static assets
+ignore them and Safari doesn't play video without them. The contact logic is in `worker/contact/`: `handler.ts` (the
 request flow), `checks.ts` (validation, Turnstile, DNS-over-HTTPS mail check),
 `disposable-domains.ts`, and `content.ts` (the form copy and the JSON shape
 the form reads back). Unit tests sit next to the code.

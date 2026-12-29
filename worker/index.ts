@@ -1,9 +1,12 @@
 import { handleContact } from "./contact/handler";
 import type { Env } from "./env";
+import { serveMedia } from "./media";
 
 export default {
   async fetch(request, env) {
-    if (new URL(request.url).pathname !== "/api/contact") return env.ASSETS.fetch(request);
+    const { pathname } = new URL(request.url);
+    if (pathname.startsWith("/media/")) return serveMedia(request, env);
+    if (pathname !== "/api/contact") return env.ASSETS.fetch(request);
     if (request.method !== "POST") {
       return Response.json(
         { status: "error" },

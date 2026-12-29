@@ -30,7 +30,7 @@ Where to find things:
 - `src/app/` — routes
 - `src/content/` — page copy
 - `src/features/` — page UI
-- `worker/` — the contact Worker
+- `worker/` — the Worker: contact form and video files
 
 ## Editing copy
 
@@ -81,8 +81,8 @@ There's no share image yet, so link previews show text only.
 
 `pnpm build` exports the site as static files into `out/`
 (`output: "export"` in `next.config.ts`). Cloudflare Workers static assets serve
-that folder. One small Worker (`worker/index.ts`) answers `POST /api/contact`
-and passes everything else to the assets. There is no Node server, no
+that folder. One small Worker (`worker/index.ts`) answers `POST /api/contact`,
+serves the videos in `/media/`, and passes everything else to the assets. There is no Node server, no
 container, and no other backend.
 
 - `wrangler.jsonc` configures the Worker, the assets, and the rate limit
