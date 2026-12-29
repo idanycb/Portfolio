@@ -72,7 +72,12 @@ export function SiteHeader({
           </>
         ) : (
           <>
-            <MobileNav items={homeContent.navigation} />
+            <MobileNav
+              items={homeContent.navigation.map((item) => ({
+                ...item,
+                href: `/${item.href}` as const,
+              }))}
+            />
             <nav
               aria-label="Primary navigation"
               className="layout:flex hidden shrink-0 items-center justify-end gap-7.5 font-mono text-[0.6875rem] leading-[1.2] font-bold tracking-[0.16em] whitespace-nowrap"
