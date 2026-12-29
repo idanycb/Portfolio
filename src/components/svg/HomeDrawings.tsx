@@ -554,7 +554,7 @@ function DiagramShell({
 /* Drawn on the same grid as GitOpsHomeDiagram: the same rounded frame, a
    platform label on top, equal boxes with centred labels, and a note at the
    foot. Both variants follow the pipeline in order. The wide one snakes
-   (ingest left to right, then down into pgvector and back out to the answer). */
+   (ingest left to right, then down into the database and back out to the answer). */
 export function FinDocHomeDiagram() {
   return (
     <>
@@ -675,13 +675,13 @@ export function FinDocHomeDiagram() {
             EDGAR pull
           </text>
           <text x="150" y="149">
-            Docling parse
+            split sections
           </text>
           <text x="150" y="207">
             chunk + embed
           </text>
           <text x="150" y="288">
-            pgvector + lineage
+            Oracle + lineage
           </text>
           <text x="150" y="349">
             progressive retrieval
@@ -690,7 +690,7 @@ export function FinDocHomeDiagram() {
             cited answer
           </text>
           <text x="150" y="46" className="fill-muted text-[14.5px] tracking-[1.4px]">
-            SPRING BOOT · PGVECTOR
+            SPRING BOOT · ORACLE
           </text>
         </g>
       </DiagramShell>
@@ -846,13 +846,13 @@ export function FinDocHomeDiagram() {
             EDGAR pull
           </text>
           <text x="236" y="94">
-            Docling parse
+            split sections
           </text>
           <text x="380" y="94">
             chunk + embed
           </text>
           <text x="380" y="214">
-            pgvector
+            Oracle
           </text>
           <text x="380" y="231">
             + lineage
@@ -867,7 +867,7 @@ export function FinDocHomeDiagram() {
             cited answer
           </text>
           <text x="236" y="44" className="fill-muted text-[14.5px] tracking-[1.4px]">
-            SPRING BOOT · PGVECTOR
+            SPRING BOOT · ORACLE
           </text>
         </g>
         <g data-anim="" style={{ ...paused("fi .6s 3s ease forwards"), opacity: 0 }}>
@@ -969,19 +969,19 @@ export function GitOpsHomeDiagram() {
             Git repo
           </text>
           <text x="214" y="97">
-            FluxCD
+            Argo CD
           </text>
           <text x="87" y="217">
             Infisical
           </text>
           <text x="214" y="208">
-            Traefik
+            Envoy
           </text>
           <text x="214" y="227">
-            + TLS
+            Gateway
           </text>
           <text x="150" y="46" className="fill-muted text-[14.5px] tracking-[1.4px]">
-            K3S · OCI ARM
+            KUBERNETES · OCI
           </text>
           <text x="150" y="284" className="fill-copy-muted text-[15px]">
             reconciles itself ↻
@@ -1102,16 +1102,16 @@ export function GitOpsHomeDiagram() {
             Git repo
           </text>
           <text x="364" y="94">
-            FluxCD
+            Argo CD
           </text>
           <text x="112" y="214">
             Infisical
           </text>
           <text x="364" y="214" className="text-[14.5px]">
-            Traefik + TLS
+            Envoy Gateway
           </text>
           <text x="236" y="44" className="fill-muted text-[14.5px] tracking-[1.4px]">
-            K3S · OCI ARM
+            KUBERNETES · OCI
           </text>
           <text x="236" y="273" className="fill-copy-muted">
             reconciles itself ↻

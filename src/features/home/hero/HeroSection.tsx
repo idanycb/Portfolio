@@ -32,7 +32,7 @@ export function HeroSection({ content }: HeroSectionProps) {
             {content.title}
           </h1>
         </div>
-        <figure className="tablet:col-start-2 tablet:row-span-2 tablet:row-start-1 tablet:mt-0 tablet:max-w-none tablet:self-center tablet:[--pw:88%] layout:row-span-2 layout:row-start-1 layout:self-end layout:pb-1 layout:[--pw:86%] tablet:mx-0 mx-auto mt-6 w-full max-w-[24rem] [--pw:100%]">
+        <figure className="tablet:order-none tablet:col-start-2 tablet:row-span-2 tablet:row-start-1 tablet:mt-0 tablet:max-w-none tablet:self-center tablet:[--pw:88%] layout:row-span-2 layout:row-start-1 layout:self-end layout:pb-1 layout:[--pw:86%] tablet:mx-0 order-last mx-auto mt-6 w-full max-w-[24rem] [--pw:100%]">
           <div data-note="" className="ink-note layout:block relative mb-16 hidden">
             <p className="font-hand transform-[rotate(-1.4deg)] text-[19px] leading-[1.35] whitespace-pre-line">
               {content.notes.portrait}
@@ -50,7 +50,7 @@ export function HeroSection({ content }: HeroSectionProps) {
                 loading="eager"
                 fetchPriority="high"
                 sizes={content.image.sizes}
-                className="animate-[rise_900ms_cubic-bezier(.33,1,.68,1)_both] object-cover contrast-[1.06] grayscale sepia-[.08]"
+                className="animate-[rise_900ms_cubic-bezier(.33,1,.68,1)_both] object-cover brightness-110 grayscale sepia-[.08]"
               />
               <PortraitFrameFront className="text-ink absolute inset-x-0 top-[20%] h-auto w-full" />
               <PortraitTape className="absolute bottom-0 left-0 -translate-x-1/4 translate-y-1/2 rotate-24 animate-[fi_.5s_1.7s_both]" />

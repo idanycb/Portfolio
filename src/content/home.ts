@@ -43,7 +43,6 @@ type ExperienceItem = {
   roleShort?: string;
   body?: string;
   bodyShort?: string;
-  stack?: string;
 };
 
 export type HomepageContent = {
@@ -89,7 +88,6 @@ export type HomepageContent = {
     headingShort?: string;
     range: string;
     items: readonly ExperienceItem[];
-    certifications: string;
     note: string;
   };
   stack: {
@@ -133,12 +131,12 @@ export const homeContent = {
   profile: {
     name: "Daniel Thomas Jesudoss",
     wordmark: "DANY.",
-    role: "Backend & AI Software Engineer",
-    location: "Dallas–Fort Worth",
-    headerMeta: "DANIEL THOMAS JESUDOSS · DALLAS–FORT WORTH",
-    headerMetaShort: "BACKEND & AI ENGINEER · DFW",
+    role: "Software Engineer",
+    location: "Atlanta, GA",
+    headerMeta: "DANIEL THOMAS JESUDOSS · ATLANTA",
+    headerMetaShort: "SOFTWARE ENGINEER · ATL",
     email: "idanycb@gmail.com",
-    website: "https://www.danycb.com",
+    website: "https://danycb.com",
     social: [
       {
         label: "LINKEDIN /IN/DANYCB ↗",
@@ -164,7 +162,7 @@ export const homeContent = {
   hero: {
     eyebrow: "HEY, I'M",
     title: "DANY.",
-    subtitle: "Backend & AI Software Engineer",
+    subtitle: "Software Engineer",
     body: "I build Spring Boot backends and RAG apps, and run them on a Kubernetes cluster I set up.",
     education: "MS Computer Science @ UT Arlington ('26). Stuff I've actually shipped with:",
     skills: ["JAVA", "SPRING BOOT", "RAG", "POSTGRESQL", "AWS", "NEXT.JS", "KUBERNETES"],
@@ -180,8 +178,8 @@ export const homeContent = {
         "(min-width: 960px) min(34vw, 28rem), (min-width: 640px) 44vw, min(calc(100vw - 40px), 24rem)",
       aspectRatio: "4 / 5",
     },
-    captionLeft: "DANY C.B.",
-    captionRight: "DALLAS–FORT WORTH",
+    captionLeft: "DANIEL THOMAS JESUDOSS",
+    captionRight: "ATLANTA, GA",
     notes: {
       start: "start here",
       portrait: "curious guy who codes for fun. the headphones never come off",
@@ -200,30 +198,35 @@ export const homeContent = {
         figureCaptionShort: "INGESTION → CITED ANSWER",
         category: "AI / BACKEND · RETRIEVAL",
         title: ["FINDOC"],
-        body: "A friend majoring in finance told me how painful SEC filings are to dig through, so I built FinDoc. It pulls filings from EDGAR, indexes them by section, searches in a few passes and answers with citations back to the exact filing.",
+        body: "A friend majoring in finance told me how painful SEC filings are to dig through, so I built FinDoc. You pick a company, import its filings and just ask. It answers with links back to the part of the filing it used, because an answer you can't check isn't worth much.",
         bodyShort:
-          "A friend in finance told me how painful SEC filings are to dig through, so I built FinDoc. It pulls filings from EDGAR, indexes them by section and answers with citations back to the exact filing.",
+          "A friend in finance told me how painful SEC filings are to dig through, so I built FinDoc. You import a filing, ask a question, and it answers with links back to the part it used.",
         facts: [
           {
             label: "AMENDMENTS",
-            body: "A 10-K/A only replaces parts of the original. FinDoc works out which version applies when you ask.",
+            body: "A 10-K/A only replaces parts of the original. So when you import one, FinDoc works out which version of each section is current and searches that.",
           },
           {
-            label: "IMPORTS",
-            body: "Imports are keyed on accession number, so running one twice is safe.",
+            label: "MEASURED",
+            body: "I tested the search on 167 questions. The first try found all the evidence for 156 of them.",
           },
           {
             label: "GROUNDING",
-            body: "Every answer needs a citation. Vector search comes back in under 100 ms.",
+            body: "Answers link to their sources. And if the filings don't have the answer, FinDoc is built to say so instead of guessing.",
           },
         ],
         stack:
-          "JAVA 21 · SPRING BOOT · POSTGRESQL/PGVECTOR · DOCLING · LANGCHAIN4J · AWS · NEXT.JS",
+          "JAVA 25 · SPRING BOOT · ORACLE AI DATABASE · LANGCHAIN4J · DOCLING · PYTHON · NEXT.JS",
         actions: [
           { label: "READ THE CASE STUDY ↗", href: "/work/findoc" },
           {
             label: "LIVE DEMO",
-            href: "https://doc-analyzer.danycb.com",
+            href: "https://findoc.danycb.com",
+            external: true,
+          },
+          {
+            label: "REPO",
+            href: "https://github.com/idanycb/findoc-rag",
             external: true,
           },
         ],
@@ -235,25 +238,26 @@ export const homeContent = {
         figureCaption: "THE RECONCILIATION LOOP",
         category: "DEVOPS · PLATFORM",
         title: ["PORTFOLIO", "GITOPS"],
-        body: "My site outgrew a public S3 bucket, so I moved to Oracle Cloud's free ARM tier to run a real server. The K3s cluster on it is defined in Git: FluxCD applies whatever I push and Infisical keeps secrets out of the repo. I didn't want to SSH in for every change, and now I don't.",
+        body: "My site outgrew a public S3 bucket, so I set up my own K3s server on Oracle Cloud. Then I went one step further and rebuilt it as a managed Kubernetes cluster. Everything on it is defined in Git: Argo CD applies whatever I push, so I don't SSH in for every change. I also picked a tunnel over an open port, so nobody on the internet can connect to it directly.",
         bodyShort:
-          "My site outgrew a public S3 bucket, so I moved to Oracle Cloud's free ARM tier. The K3s cluster there is defined in Git: FluxCD applies whatever I push and Infisical keeps secrets out of the repo. No more SSHing in for every change.",
+          "My site outgrew a public S3 bucket, so I set up a K3s server on Oracle Cloud, then rebuilt it as a managed Kubernetes cluster. Argo CD applies whatever I push to Git, and a tunnel keeps it off the open internet.",
         facts: [
           {
             label: "DECLARED",
-            body: "If something drifts from Git, Flux puts it back within about ten minutes.",
+            body: "If something on the cluster drifts from Git, Argo CD puts it back.",
           },
           {
             label: "SECRETS",
             body: "Secrets live in Infisical. The repo only holds references to them.",
           },
         ],
-        stack: "K3S · FLUXCD · INFISICAL · CERT-MANAGER · TRAEFIK · OCI · GITHUB ACTIONS",
+        stack:
+          "KUBERNETES · ARGO CD · TERRAFORM · INFISICAL · CLOUDFLARE · ORACLE CLOUD · GITHUB ACTIONS",
         actions: [
           { label: "READ THE CASE STUDY ↗", href: "/work/portfolio-gitops" },
           {
             label: "REPO",
-            href: "https://github.com/idanycb/portfolio-gitops",
+            href: "https://github.com/idanycb/portfolio-infra",
             external: true,
           },
         ],
@@ -261,34 +265,22 @@ export const homeContent = {
     ],
     notes: {
       findoc: "the amendments were way harder than the AI part",
-      gitops: "the site you're reading was deployed by this exact setup",
+      gitops: "this repo also deploys the site you're reading",
     },
   },
   experience: {
-    heading: "EXPERIENCE & EDUCATION",
-    headingShort: "EXPERIENCE &\nEDUCATION",
+    heading: "EDUCATION & EXPERIENCE",
+    headingShort: "EDUCATION &\nEXPERIENCE",
     range: "2020 — 2026",
     items: [
       {
-        dates: "SEP — NOV 2022",
-        datesShort: "SEP — NOV 2022 · VIRTUAL",
-        meta: "3 MONTHS · VIRTUAL",
-        organization: "IBM",
-        role: "FRONTEND DEVELOPMENT INTERN",
-        roleShort: "FRONTEND DEV INTERN",
-        body: "Three months in IBM's SkillsBuild program, building an internal web app from scratch on a fixed timeline with milestones and code reviews. I turned design specs into a responsive UI that held up across browsers, with clean components and semantic HTML. It was my first time coding in a real work setup, and I learned a lot from it.",
-        bodyShort:
-          "Three months in IBM's SkillsBuild program, building an internal web app from scratch with milestones and code reviews. I turned design specs into a responsive UI that worked across browsers.",
-        stack: "IBM SKILLSBUILD · FRONTEND · RESPONSIVE UI · CODE REVIEW",
-      },
-      {
         dates: "AUG 2024 — MAY 2026",
-        datesShort: "AUG 2024 — MAY 2026 · GPA 3.9",
-        meta: "GPA 3.9",
+        datesShort: "AUG 2024 — MAY 2026 · GPA 3.5",
+        meta: "GPA 3.5",
         organization: "THE UNIVERSITY OF TEXAS AT ARLINGTON",
         role: "MS COMPUTER SCIENCE",
-        body: "Graduate coursework in distributed systems, machine learning and databases, while I built the two projects above on the side.",
-        bodyShort: "Coursework in distributed systems, machine learning and databases.",
+        body: "Graduate coursework in algorithms, machine learning, AI and software engineering, while I built the two projects above on the side.",
+        bodyShort: "Coursework in algorithms, machine learning, AI and software engineering.",
       },
       {
         dates: "JUN 2020 — APR 2024",
@@ -297,10 +289,18 @@ export const homeContent = {
         organization: "LOYOLA-ICAM COLLEGE OF ENGINEERING & TECHNOLOGY",
         role: "BTECH INFORMATION TECHNOLOGY",
       },
+      {
+        dates: "SEP — NOV 2022",
+        datesShort: "SEP — NOV 2022 · VIRTUAL",
+        meta: "VIRTUAL",
+        organization: "IBM SKILLSBUILD",
+        role: "FRONTEND DEVELOPMENT INTERN",
+        body: "An eight-week virtual internship run with Edunet Foundation. My final project was a responsive clone of the SpaceX site in React, TypeScript and Gatsby. It's still up in the archive below.",
+        bodyShort:
+          "An eight-week virtual internship run with Edunet Foundation. My final project was a clone of the SpaceX site in React and Gatsby.",
+      },
     ],
-    certifications:
-      "ARCHITECTING WITH GOOGLE COMPUTE ENGINE · THE BITS AND BYTES OF COMPUTER NETWORKING · FOUNDATIONS OF PROJECT MANAGEMENT · ADVANCE YOUR SKILLS IN JAVASCRIPT",
-    note: "my first real code review",
+    note: "yes, I moved continents for this",
   },
   stack: {
     heading: "THE STACK",
@@ -309,7 +309,7 @@ export const homeContent = {
       {
         number: "01",
         label: "PRIMARY",
-        body: "JAVA · SPRING BOOT · POSTGRESQL / PGVECTOR · RAG · LANGCHAIN4J · AWS",
+        body: "JAVA · SPRING BOOT · ORACLE DATABASE · RAG · LANGCHAIN4J · PYTHON",
       },
       {
         number: "02",
@@ -319,19 +319,19 @@ export const homeContent = {
       {
         number: "03",
         label: "INFRASTRUCTURE",
-        body: "DOCKER · KUBERNETES / K3S · FLUXCD · CI/CD · ORACLE CLOUD",
+        body: "DOCKER · KUBERNETES · ARGO CD · CI/CD · ORACLE CLOUD · CLOUDFLARE",
       },
-      { number: "04", label: "ADDITIONAL", body: "PYTHON · C / C++ · GO · CUDA" },
+      { number: "04", label: "ADDITIONAL", body: "POSTGRESQL · AWS · C / C++ · CUDA" },
     ],
-    note: "tiers 01 to 03 run my live sites right now. 04 I know, just haven't shipped with yet.",
-    noteShort: "01 to 03 run my live sites. 04 I know, haven't shipped yet.",
+    note: "tiers 01 to 03 run my live sites right now. 04 I've used before, just not in what's live now.",
+    noteShort: "01 to 03 run my live sites. 04 I've used before.",
   },
   archive: {
     heading: "THE ARCHIVE",
     meta: "2021 — 2023 · OLD STUFF, STILL UP",
     projects: [
       {
-        year: "2023",
+        year: "2022",
         title: "SPACEX CLONE",
         stack: "GATSBY · TYPESCRIPT ↗",
         stackShort: "GATSBY · TS ↗",
@@ -363,7 +363,7 @@ export const homeContent = {
   contact: {
     label: "§5 — CONTACT",
     heading: "LET'S\nBUILD\nSOMETHING.",
-    body: "New grad looking for backend, AI-platform or full-stack roles. Dallas–Fort Worth or remote.",
+    body: "New grad looking for backend, AI-platform or full-stack roles. I'm in Atlanta, happy to relocate, and I can start right away.",
     form: contactFormContent,
     actions: [
       { label: "DOWNLOAD RÉSUMÉ ↓", href: "/daniel-thomas-jesudoss-resume.pdf", download: true },
@@ -375,8 +375,7 @@ export const homeContent = {
     note: "I read every one",
   },
   footer: {
-    description:
-      "Daniel Thomas Jesudoss. Backend & AI software engineer, new grad, based in Dallas–Fort Worth.",
+    description: "Daniel Thomas Jesudoss. Software engineer, new grad, based in Atlanta.",
     siteLabel: "SITE",
     socialLabel: "PROFESSIONAL",
     socialLabelShort: "ELSEWHERE",

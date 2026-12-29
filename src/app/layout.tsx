@@ -28,9 +28,9 @@ const architectsDaughter = Architects_Daughter({
   weight: "400",
 });
 
-const siteTitle = "Daniel Thomas Jesudoss | Backend & AI Software Engineer";
+const siteTitle = "Daniel Thomas Jesudoss | Software Engineer";
 const siteDescription =
-  "Daniel Thomas Jesudoss (Dany), a new-grad backend and AI software engineer in Dallas–Fort Worth. Spring Boot, RAG over SEC filings, and a self-run K3s cluster.";
+  "Daniel Thomas Jesudoss (Dany), a new-grad software engineer in Atlanta. Spring Boot, RAG over SEC filings, and a Kubernetes cluster to run it on.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(homeContent.profile.website),
@@ -40,13 +40,13 @@ export const metadata: Metadata = {
     "Daniel Thomas Jesudoss",
     "Dany",
     "Backend Engineer",
-    "AI Software Engineer",
+    "Software Engineer",
     "Java",
     "Spring Boot",
     "RAG",
-    "pgvector",
+    "Oracle AI Database",
     "Kubernetes",
-    "Dallas–Fort Worth",
+    "Atlanta",
   ],
   authors: [{ name: homeContent.profile.name, url: homeContent.profile.website }],
   creator: homeContent.profile.name,
