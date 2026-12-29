@@ -1,5 +1,6 @@
 import { CaseHeroDocument } from "@/components/svg/CaseStudyDrawings";
 import type { CaseStudy } from "@/content/case-studies";
+import { ActionLink } from "@/shared/action-link";
 import { ResponsiveCopy } from "@/shared/responsive-copy";
 import { SiteContainer } from "@/shared/site-container";
 
@@ -23,6 +24,21 @@ export function CaseStudyHero({ caseStudy }: { caseStudy: CaseStudy }) {
         <p className="text-copy tablet:text-[1.1875rem] layout:mt-10 layout:max-w-208 layout:text-[clamp(1.25rem,1.8vw,1.625rem)] layout:leading-[1.38] mt-7 max-w-172 text-[clamp(0.9375rem,4.8vw,1.125rem)] leading-[1.45] font-semibold text-pretty">
           {caseStudy.deck}
         </p>
+        {caseStudy.actions ? (
+          <div className="tablet:flex-row tablet:gap-3 layout:mt-8 mt-6 flex flex-col gap-2.5">
+            {caseStudy.actions.map((action, index) => (
+              <ActionLink
+                key={action.label}
+                href={action.href}
+                variant={index === 0 ? "solid" : "outline"}
+                size="compact"
+                className="tablet:w-auto w-full"
+              >
+                {action.label}
+              </ActionLink>
+            ))}
+          </div>
+        ) : null}
         <dl className="border-ink tablet:grid-cols-4 layout:mt-12 border-t-signature mt-8 grid grid-cols-2">
           {caseStudy.metadata.map((item) => (
             <div
