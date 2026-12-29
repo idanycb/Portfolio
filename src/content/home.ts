@@ -341,7 +341,7 @@ export const homeContent = {
         title: "SPACEX CLONE",
         stack: "GATSBY · TYPESCRIPT ↗",
         stackShort: "GATSBY · TS ↗",
-        href: "https://dany-cb.github.io/Clone_SpaceX/",
+        href: "https://idanycb.github.io/Clone_SpaceX/",
       },
       {
         year: "2023",
